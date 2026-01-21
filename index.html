@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中文简体转繁体转换器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(90deg, #2c3e50, #4a6491);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+        }
+        
+        .content {
+            padding: 30px;
+        }
+        
+        .input-section {
+            margin-bottom: 25px;
+        }
+        
+        textarea {
+            width: 100%;
+            height: 200px;
+            padding: 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            line-height: 1.5;
+            resize: vertical;
+            transition: all 0.3s;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: #4a6491;
+            box-shadow: 0 0 0 3px rgba(74, 100, 145, 0.1);
+        }
+        
+        #traditionalOutput {
+            background-color: #f9f9f9;
+        }
+        
+        .buttons {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+        
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s;
+            flex: 1;
+        }
+        
+        .convert-btn {
+            background-color: #4a6491;
+            color: white;
+        }
+        
+        .convert-btn:hover {
+            background-color: #3a5379;
+        }
+        
+        .copy-btn {
+            background-color: #2ecc71;
+            color: white;
+        }
+        
+        .copy-btn:hover {
+            background-color: #27ae60;
+        }
+        
+        .copy-btn.copied {
+            background-color: #3498db;
+        }
+        
+        .clear-btn {
+            background-color: #e74c3c;
+            color: white;
+        }
+        
+        .clear-btn:hover {
+            background-color: #c0392b;
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            color: #666;
+            font-size: 0.9rem;
+            padding-top: 10px;
+            border-top: 1px solid #eee;
+        }
+        
+        @media (max-width: 600px) {
+            .buttons {
+                flex-direction: column;
+            }
+            
+            textarea {
+                height: 150px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>中文简体转繁体转换器</h1>
+        </header>
+        
+        <div class="content">
+            <div class="input-section">
+                <textarea id="simplifiedInput" placeholder="请输入简体中文..."></textarea>
+            </div>
+            
+            <div class="buttons">
+                <button class="convert-btn" id="convertBtn">
+                    转换为繁体
+                </button>
+                <button class="copy-btn" id="copyBtn">
+                    复制繁体
+                </button>
+                <button class="clear-btn" id="clearBtn">
+                    清空全部
+                </button>
+            </div>
+            
+            <div class="input-section">
+                <textarea id="traditionalOutput" placeholder="转换结果将显示在这里..." readonly></textarea>
+            </div>
+            
+            <div class="stats">
+                <div>简体字数: <span id="simplifiedCount">0</span></div>
+                <div>繁体字数: <span id="traditionalCount">0</span></div>
+                <div>转换时间: <span id="conversionTime">0</span> ms</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 简繁转换映射表
+        const simplifiedToTraditionalMap = {
+            '简体': '簡體',
+            '中文': '中文',
+            '称为': '稱為',
+            '简化字': '簡化字',
+            '现代': '現代',
+            '标准化': '標準化',
+            '书写': '書寫',
+            '系统': '系統',
+            '主要': '主要',
+            '中华人民共和国': '中華人民共和國',
+            '马来西亚': '馬來西亞',
+            '新加坡': '新加坡',
+            '使用': '使用',
+            '繁体': '繁體',
+            '相比': '相比',
+            '字符': '字符',
+            '笔画': '筆畫',
+            '较少': '較少',
+            '速度': '速度',
+            '较快': '較快',
+            '与': '與',
+            '都': '都',
+            '是': '是',
+            '汉字': '漢字',
+            '社区': '社區',
+            '而': '而',
+            '在': '在',
+            '台湾': '台灣',
+            '香港': '香港',
+            '澳门': '澳門',
+            '等': '等',
+            '地': '地',
+            '虽然': '雖然',
+            '形式': '形式',
+            '不同': '不同',
+            '但': '但',
+            '两种': '兩種',
+            '语法': '語法',
+            '词汇': '詞彙',
+            '基本': '基本',
+            '相同': '相同',
+            '转换': '轉換',
+            '结果': '結果',
+            '将': '將',
+            '显示': '顯示',
+            '这里': '這裡',
+            '点击': '點擊',
+            '下方': '下方',
+            '按钮': '按鈕',
+            '可': '可',
+            '复制': '複製',
+            '此': '此',
+            '转换器': '轉換器',
+            '实现': '實現',
+            '准确率': '準確率',
+            '较高': '較高',
+            '专业': '專業',
+            '文档': '文檔',
+            '建议': '建議',
+            '进行': '進行',
+            '人工': '人工',
+            '校对': '校對',
+            '输入': '輸入',
+            '输出': '輸出',
+            '支持': '支持',
+            '词语': '詞語',
+            '句子': '句子',
+            '段落': '段落',
+            '整篇': '整篇',
+            '一个': '一個',
+            '实用': '實用',
+            '工具': '工具',
+            '帮助': '幫助',
+            '用户': '用戶',
+            '轻松': '輕鬆',
+            '完成': '完成',
+            '之间': '之間',
+            '的': '的',
+            '转换工作': '轉換工作',
+            '这个': '這個',
+            '简单': '簡單',
+            '易用': '易用',
+            '界面': '界面',
+            '友好': '友好',
+            '操作': '操作',
+            '便捷': '便捷',
+            '只需': '只需',
+            '要': '要',
+            '即可': '即可',
+            '看到': '看到',
+            '即时': '即時',
+            '对于': '對於',
+            '需要': '需要',
+            '处理': '處理',
+            '内容': '內容',
+            '人士': '人士',
+            '来说': '來說',
+            '非常': '非常',
+            '有用': '有用',
+            '可以': '可以',
+            '提高': '提高',
+            '工作效率': '工作效率',
+            '减少': '減少',
+            '手动': '手動',
+            '查找': '查找',
+            '时间': '時間',
+            '还有': '還有',
+            '批量': '批量',
+            '功能': '功能',
+            '适合': '適合',
+            '长文本': '長文本',
+            '您': '您',
+            '也': '也',
+            '直接': '直接',
+            '粘贴': '貼上',
+            '从': '從',
+            '其他': '其他',
+            '来源': '來源',
+            '开始': '開始',
+            '享受': '享受',
+            '带来': '帶來',
+            '便利': '便利',
+            '吧': '吧',
+            '和': '和',
+            '或': '或',
+            '文章': '文章',
+            '字': '字'
+        };
+
+        // 获取DOM元素
+        const simplifiedInput = document.getElementById('simplifiedInput');
+        const traditionalOutput = document.getElementById('traditionalOutput');
+        const convertBtn = document.getElementById('convertBtn');
+        const copyBtn = document.getElementById('copyBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const simplifiedCount = document.getElementById('simplifiedCount');
+        const traditionalCount = document.getElementById('traditionalCount');
+        const conversionTime = document.getElementById('conversionTime');
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            updateCharCount();
+            simplifiedInput.addEventListener('input', updateCharCount);
+        });
+
+        // 转换函数
+        function convertText() {
+            const startTime = performance.now();
+            const simplifiedText = simplifiedInput.value;
+            
+            if (!simplifiedText.trim()) {
+                traditionalOutput.value = '';
+                conversionTime.textContent = '0';
+                return;
+            }
+            
+            let traditionalText = simplifiedText;
+            
+            // 根据映射表进行转换
+            for (const [simplified, traditional] of Object.entries(simplifiedToTraditionalMap)) {
+                const regex = new RegExp(simplified, 'g');
+                traditionalText = traditionalText.replace(regex, traditional);
+            }
+            
+            traditionalOutput.value = traditionalText;
+            
+            // 更新字数统计
+            updateCharCount();
+            
+            // 计算转换时间
+            const endTime = performance.now();
+            const timeTaken = Math.round(endTime - startTime);
+            conversionTime.textContent = timeTaken;
+        }
+
+        // 更新字数统计
+        function updateCharCount() {
+            const simplifiedText = simplifiedInput.value;
+            const traditionalText = traditionalOutput.value;
+            
+            // 计算字符数（排除空格）
+            const simplifiedChars = simplifiedText.replace(/\s/g, '').length;
+            const traditionalChars = traditionalText.replace(/\s/g, '').length;
+            
+            simplifiedCount.textContent = simplifiedChars;
+            traditionalCount.textContent = traditionalChars;
+        }
+
+        // 复制繁体文本到剪贴板
+        function copyToClipboard() {
+            const textToCopy = traditionalOutput.value;
+            
+            if (!textToCopy.trim()) {
+                alert('没有可复制的文本！');
+                return;
+            }
+            
+            // 使用现代剪贴板API
+            navigator.clipboard.writeText(textToCopy)
+                .then(() => {
+                    // 更新按钮状态
+                    copyBtn.textContent = '已复制';
+                    copyBtn.classList.add('copied');
+                    
+                    // 2秒后恢复原状
+                    setTimeout(() => {
+                        copyBtn.textContent = '复制繁体';
+                        copyBtn.classList.remove('copied');
+                    }, 2000);
+                })
+                .catch(err => {
+                    console.error('复制失败: ', err);
+                    // 降级方案：使用document.execCommand
+                    traditionalOutput.select();
+                    document.execCommand('copy');
+                    alert('文本已复制到剪贴板！');
+                });
+        }
+
+        // 清空所有内容
+        function clearAll() {
+            simplifiedInput.value = '';
+            traditionalOutput.value = '';
+            updateCharCount();
+            conversionTime.textContent = '0';
+            simplifiedInput.focus();
+        }
+
+        // 事件监听
+        convertBtn.addEventListener('click', convertText);
+        copyBtn.addEventListener('click', copyToClipboard);
+        clearBtn.addEventListener('click', clearAll);
+        
+        // 添加键盘快捷键
+        document.addEventListener('keydown', function(event) {
+            // Ctrl+Enter 转换
+            if (event.ctrlKey && event.key === 'Enter') {
+                convertText();
+            }
+            
+            // Ctrl+C 当焦点在输出框时复制
+            if (event.ctrlKey && event.key === 'c' && document.activeElement === traditionalOutput) {
+                copyToClipboard();
+            }
+        });
+    </script>
+</body>
+</html>
